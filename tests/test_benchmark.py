@@ -35,6 +35,21 @@ def test_native_chunks_include_cache_forward(frames):
         protocol.validate_trace(trace[:-1], frames)
 
 
+@pytest.mark.parametrize("change", ["timestep", "cache", "start", "end", "extra", "missing"])
+def test_sampler_trace_rejects_wrong_schedule_and_cache_calls(change):
+    trace = native_trace()
+    if change == "extra":
+        trace.append(dict(trace[-1]))
+    elif change == "missing":
+        trace.clear()
+    elif change == "cache":
+        trace[0][change] = True
+    else:
+        trace[0][change] += 1
+    with pytest.raises(ValueError, match="sampler trace differs at call"):
+        protocol.validate_trace(trace, 81)
+
+
 @pytest.mark.parametrize("frames,samples,limit", [(49, 5, 0), (81, 1, 0), (481, 5, 0), (81, 6, 2)])
 def test_diagnostics_cannot_be_claimed_as_full_benchmark(frames, samples, limit):
     with pytest.raises(ValueError):

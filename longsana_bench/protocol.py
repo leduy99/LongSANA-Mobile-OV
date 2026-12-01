@@ -97,7 +97,13 @@ def validate_trace(trace, frames):
         expected.append({"start": start, "end": end, "timestep": 0, "cache": True})
         start = end
     if trace != expected:
-        raise ValueError("Native sampler trace differs: expected four denoise calls + one cache update per chunk")
+        mismatch = next((index for index, (actual, wanted) in enumerate(zip(trace, expected))
+                         if actual != wanted), min(len(trace), len(expected)))
+        actual = trace[mismatch] if mismatch < len(trace) else None
+        wanted = expected[mismatch] if mismatch < len(expected) else None
+        raise ValueError(f"Native sampler trace differs at call {mismatch}: got {actual}, expected {wanted}; "
+                         f"{len(trace)} calls recorded, {len(expected)} expected "
+                         "(four denoise calls + one cache update per chunk)")
 
 
 def receipt_matches(receipt, item, contract_sha, video):

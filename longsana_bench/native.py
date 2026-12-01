@@ -73,6 +73,16 @@ def load_dit(native, config, checkpoint):
     return model.eval().requires_grad_(False)
 
 
+def register_sampler_trace(solver, trace):
+    # SanaMSVideo.__call__ bypasses DiT hooks; its native wrapper calls the DiT once.
+    def observe(_module, _inputs, kwargs, _result):
+        trace.append({"start": kwargs["start_f"], "end": kwargs["end_f"],
+                      "timestep": kwargs["timestep"].flatten()[0].detach().clone(),
+                      "cache": kwargs["save_kv_cache"]})
+
+    return solver.generator.register_forward_hook(observe, with_kwargs=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source-repo", required=True, type=Path)
@@ -167,12 +177,7 @@ def main():
                 flow_shift=7., base_chunk_frames=10, num_cached_blocks=-1,
                 denoising_step_list=list(TIMESTEPS))
             trace = []
-
-            def observe(_module, _inputs, kwargs, _result):
-                trace.append({"start": kwargs["start_f"], "end": kwargs["end_f"],
-                              "timestep": _inputs[1][0].detach(), "cache": kwargs["save_kv_cache"]})
-
-            hook = model.register_forward_hook(observe, with_kwargs=True)
+            hook = register_sampler_trace(solver, trace)
             torch.cuda.synchronize()
             t1 = time.perf_counter()
             try:

@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "longsana-mobile-benchmark"
+version = "0.1.0"
+description = "Independent native LongSANA baseline and VBench evaluation"
+requires-python = ">=3.10"
+dependencies = []
+
+[tool.setuptools.packages.find]
+include = ["longsana_bench*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

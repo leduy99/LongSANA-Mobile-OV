@@ -1,0 +1,2 @@
+# Detectron2 is built with modern GCC; do not depend on the host C++ runtime.
+libstdcxx-ng=14.3.0

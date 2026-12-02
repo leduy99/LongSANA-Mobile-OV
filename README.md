@@ -47,6 +47,12 @@ the dependency set. The scoring environment pins Pip 24.0 for Decord's legacy wh
 metadata; Decord is also tested by actually decoding a video on this Python version.
 Setup needs Conda, Git, a C++ compiler and CUDA toolkit/NVCC for Detectron2.
 It builds for A100 and H200 by default; set `TORCH_CUDA_ARCH_LIST` if needed.
+The scoring env also has a library-only `.envs/vbench-cxx/` prefix, pinned in
+`requirements/vbench.conda.txt`, so installing it cannot change Python or PyTorch.
+`scripts/vbench_python.sh` preloads its `libstdc++` for scoring and its children,
+avoiding old system-library `GLIBCXX` errors on HPC nodes. Setup checks the actual
+loaded library and records its hash; it does not change the inference env or system libraries.
+For manual scoring commands, use this launcher instead of `.envs/vbench/bin/python`.
 
 To use the inference environment interactively:
 

@@ -27,7 +27,7 @@ else
 fi
 "${ROOT}/.envs/inference/bin/python" -u -m longsana_bench.benchmark \
     --source-repo "${ROOT}/third_party/Sana" --vbench-repo "${ROOT}/third_party/VBench" \
-    --vbench-python "${ROOT}/.envs/vbench/bin/python" --output-dir "${RUN_ROOT}" --workers "${WORKERS}" \
+    --vbench-python "${ROOT}/scripts/vbench_python.sh" --output-dir "${RUN_ROOT}" --workers "${WORKERS}" \
     --resolutions "${RESOLUTION_LIST[@]}" --frames "${FRAMES}" --samples-per-prompt "${SAMPLES_PER_PROMPT}" \
     --max-prompts "${MAX_PROMPTS}" --seed "${SEED:-2026}"
 if [[ "${MAX_PROMPTS}" == 0 ]]; then cat "${RUN_ROOT}/result.md"; fi

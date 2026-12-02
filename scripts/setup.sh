@@ -62,7 +62,20 @@ if [[ "${ONLY}" == all || "${ONLY}" == vbench ]]; then
     checkout https://github.com/Vchitect/VBench.git "${ROOT}/third_party/VBench" 40e965bb183d44db976cba7d39eeb0eff85fb349
     checkout https://github.com/facebookresearch/detectron2.git "${ROOT}/third_party/detectron2" e0ec4e189d438848521aee7926f9900e114229f5
     create_env "${ROOT}/.envs/vbench"
-    PY="${ROOT}/.envs/vbench/bin/python"
+    CPP_ROOT="${ROOT}/.envs/vbench-cxx"
+    CPP_READY="${CPP_ROOT}/.ready_$(sha256sum requirements/vbench.conda.txt | cut -d' ' -f1)"
+    if [[ ! -f "${CPP_READY}" || ! -f "${CPP_ROOT}/lib/libstdc++.so.6" ]]; then
+        if [[ -d "${CPP_ROOT}/conda-meta" ]]; then
+            "${CONDA_EXE:-conda}" install --quiet --yes --prefix "${CPP_ROOT}" \
+                --override-channels --channel conda-forge --file requirements/vbench.conda.txt
+        else
+            "${CONDA_EXE:-conda}" create --quiet --yes --no-default-packages --prefix "${CPP_ROOT}" \
+                --override-channels --channel conda-forge --file requirements/vbench.conda.txt
+        fi
+        test -f "${CPP_ROOT}/lib/libstdc++.so.6"
+        touch "${CPP_READY}"
+    fi
+    PY="${ROOT}/scripts/vbench_python.sh"
     READY="${ROOT}/.envs/vbench/.ready_$(sha256sum requirements/vbench.txt requirements/vbench.constraints.txt | sha256sum | cut -d' ' -f1)"
     if [[ ! -f "${READY}" ]]; then
         "${PY}" -m pip install pip==24.0 setuptools==75.9.1 wheel==0.45.1 ninja
@@ -76,6 +89,8 @@ if [[ "${ONLY}" == all || "${ONLY}" == vbench ]]; then
     "${PY}" -m pip check
     "${PY}" -m longsana_bench.check_environment vbench --output output/setup/vbench_environment.json
     "${PY}" -m pip freeze > output/setup/vbench_requirements.lock.txt
+    "${CONDA_EXE:-conda}" list --prefix "${ROOT}/.envs/vbench" --explicit > output/setup/vbench_conda.lock.txt
+    "${CONDA_EXE:-conda}" list --prefix "${CPP_ROOT}" --explicit > output/setup/vbench_cpp_runtime.lock.txt
     touch "${READY}"
 fi
 echo "Fresh ${ONLY} environment(s) ready under ${ROOT}/.envs"

@@ -14,6 +14,19 @@ from .common import DIMENSIONS, atomic_json, read_json
 from .protocol import file_record
 
 
+def scoring_cpp_runtime(prefix=None, maps_path="/proc/self/maps"):
+    library = Path(prefix or sys.prefix).with_name("vbench-cxx") / "lib/libstdc++.so.6"
+    if not library.is_file():
+        raise RuntimeError("VBench C++ runtime missing; run bash scripts/setup.sh vbench")
+    loaded = {Path(line.split(None, 5)[5]).resolve()
+              for line in Path(maps_path).read_text().splitlines()
+              if "/libstdc++.so.6" in line}
+    if loaded != {library.resolve()}:
+        raise RuntimeError(f"Wrong loaded C++ runtime: {sorted(map(str, loaded))}; expected {library.resolve()}. "
+                           "Use scripts/vbench_python.sh, not the unwrapped scoring Python.")
+    return file_record(library)
+
+
 def gpu_tokens(workers):
     import torch
 
@@ -66,6 +79,7 @@ def run_processes(commands, devices, log_dir, *, cwd):
 
 
 def warm_scores(args):
+    cpp_runtime = scoring_cpp_runtime()
     sys.path.insert(0, str(args.vbench_repo))
     backend = importlib.import_module("vbench")
     for dimension in DIMENSIONS:
@@ -106,6 +120,7 @@ def warm_scores(args):
         environment = {name: version(name) for name in
                        ("torch", "torchvision", "numpy", "transformers", "timm", "pyiqa",
                         "openai-clip", "decord", "detectron2", "opencv-python")}
+        environment["cpp_runtime"] = cpp_runtime
         env_path = args.output_dir / "score_environment.json"
         if env_path.exists() and read_json(env_path) != environment:
             raise ValueError("Scoring environment changed; old scores cannot be reused")

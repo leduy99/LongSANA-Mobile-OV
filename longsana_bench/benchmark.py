@@ -146,7 +146,7 @@ def parse_args(argv=None):
     parser.add_argument("--output-dir", type=Path, default=ROOT / "output/vbench_longsana_native_5x")
     parser.add_argument("--vbench-repo", type=Path, default=ROOT / "third_party/VBench")
     parser.add_argument("--vbench-info", type=Path)
-    parser.add_argument("--vbench-python", default=str(ROOT / ".envs/vbench/bin/python"))
+    parser.add_argument("--vbench-python", default=str(ROOT / "scripts/vbench_python.sh"))
     parser.add_argument("--hub-cache", type=str)
     parser.add_argument("--offline", action="store_true")
     parser.add_argument("--resolutions", choices=RESOLUTIONS, nargs="+", default=list(RESOLUTIONS))
